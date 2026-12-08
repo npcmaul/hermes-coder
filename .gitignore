@@ -1,0 +1,24 @@
+# Runtime secrets, keys, and local agent state
+.env
+.env.*
+*.pem
+*.key
+auth.json
+credentials.json
+*.db
+*.db-shm
+*.db-wal
+state.db*
+kanban.db*
+sessions/
+logs/
+audio_cache/
+image_cache/
+
+# OS and editor noise
+.DS_Store
+*.swp
+*.swo
+__pycache__/
+*.pyc
+.pytest_cache/

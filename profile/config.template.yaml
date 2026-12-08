@@ -1,0 +1,28 @@
+# Portable Hermes `coder` terminal + Second Brain MCP baseline.
+# Rendered and merged into ~/.hermes/profiles/coder/config.yaml by scripts/install.sh
+# without overwriting an existing user `model:` configuration.
+
+terminal:
+  backend: docker
+  container_cpu: 2
+  container_memory: 3584
+  container_disk: 20480
+  container_persistent: true
+  docker_mount_cwd_to_workspace: false
+  docker_network: true
+  docker_shm_size: 1g
+  docker_forward_env: []
+  docker_extra_args:
+    - --pids-limit=256
+  docker_run_as_host_user: false
+  persistent_shell: true
+
+mcp_servers:
+  second-brain:
+    command: __SECOND_BRAIN_BIN__
+    args:
+      - serve
+      - --registry-path
+      - __SECOND_BRAIN_REGISTRY__
+    connect_timeout: 20.0
+    enabled: true
