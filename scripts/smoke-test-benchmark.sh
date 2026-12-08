@@ -37,10 +37,11 @@ check 4 "terminal.docker_shm_size is 1g (Chromium/Playwright safe)" test "$(herm
 check 4 "docker_mount_cwd_to_workspace is false and docker_forward_env is empty" bash -c "test \"\$(hermes -p '$PROFILE_NAME' config get terminal.docker_mount_cwd_to_workspace)\" = 'false' && test \"\$(hermes -p '$PROFILE_NAME' config get terminal.docker_forward_env)\" = '[]'"
 
 # Category 3: Custom Skills Surface (20 pts)
+# Must be real directories (not symlinks) because Hermes's Docker safe-skills bundler skips symlinks.
 SKILLS_OUT="$(hermes -p "$PROFILE_NAME" skills list 2>&1 || true)"
-check 7 "Skill 'agy-coder-delegation' enabled in coder profile" bash -c "printf '%s\n' \"\$1\" | grep -q 'agy-coder-delegation.*enabled'" _ "$SKILLS_OUT"
-check 7 "Skill 'local-e2e-verification' enabled in coder profile" bash -c "printf '%s\n' \"\$1\" | grep -q 'local-e2e-verification.*enabled'" _ "$SKILLS_OUT"
-check 6 "Skill 'second-brain-wiki' enabled in coder profile" bash -c "printf '%s\n' \"\$1\" | grep -q 'second-brain-wiki.*enabled'" _ "$SKILLS_OUT"
+check 7 "Skill 'agy-coder-delegation' enabled and copied (non-symlink) for Docker" bash -c "test -d '$PROFILE_DIR/skills/autonomous-ai-agents/agy-coder-delegation' && test ! -L '$PROFILE_DIR/skills/autonomous-ai-agents/agy-coder-delegation' && printf '%s\n' \"\$1\" | grep -q 'agy-coder-delegation.*enabled'" _ "$SKILLS_OUT"
+check 7 "Skill 'local-e2e-verification' enabled and copied (non-symlink) for Docker" bash -c "test -d '$PROFILE_DIR/skills/software-development/local-e2e-verification' && test ! -L '$PROFILE_DIR/skills/software-development/local-e2e-verification' && printf '%s\n' \"\$1\" | grep -q 'local-e2e-verification.*enabled'" _ "$SKILLS_OUT"
+check 6 "Skill 'second-brain-wiki' enabled and copied (non-symlink) for Docker" bash -c "test -d '$PROFILE_DIR/skills/note-taking/second-brain-wiki' && test ! -L '$PROFILE_DIR/skills/note-taking/second-brain-wiki' && printf '%s\n' \"\$1\" | grep -q 'second-brain-wiki.*enabled'" _ "$SKILLS_OUT"
 
 # Category 4: Live Second Brain MCP Integration (20 pts)
 MCP_TEST_OUT="$(hermes -p "$PROFILE_NAME" mcp test second-brain 2>&1 || true)"

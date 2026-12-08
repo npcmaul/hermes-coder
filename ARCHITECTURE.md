@@ -12,7 +12,7 @@ Every file listed below maps directly to an executable script, profile artifact,
 3. **Obsidian Second Brain as Shared Knowledge SSoT:** Rather than duplicating cross-project memory across tools, `coder` connects directly over stdio to the local `second-brain-engine` MCP server (`9` guarded FastMCP tools, SQLite FTS5, `$0` billing).
 4. **Hardened Container Execution Within 15 GiB RAM:** Terminal execution targets a persistent Docker sandbox capped at `3584 MB` RAM, `2` CPUs, `1g` `/dev/shm`, `--pids-limit=256`, zero host cwd auto-mount, and zero forwarded host env variables.
 5. **Local-Only Zero-Billing Verification:** A 4-layer local verification skill (`hermes verify`, static/hygiene, unit, live API, headless Playwright E2E) plus a GitHub Actions PR gate template replaces credit-limited cloud testing without degrading test coverage.
-6. **Non-Destructive Reproducible Sync:** `scripts/install.sh` symlinks profile/skills/guidebook and merges `terminal:` + `mcp_servers.second-brain` into `config.yaml` while preserving the user's chosen `model:` block and never touching `.env` or runtime databases.
+6. **Non-Destructive Reproducible Sync:** `scripts/install.sh` symlinks `SOUL.md` and `GUIDEBOOK.md`, copies the three custom skill directories (`cp -a`) so Hermes's Docker safe-skills bundler does not skip symlinked skills, and merges `terminal:` + `mcp_servers.second-brain` into `config.yaml` while preserving the user's chosen `model:` block and never touching `.env` or runtime databases.
 
 ---
 

@@ -115,12 +115,12 @@ All automated checks below run against the real live Hermes `v0.23.6` runtime vi
 | **5. Kanban Lifecycle & Hygiene** | `kanban.db` + `coder` assignee, live `create -> complete --result -> archive`, zero-secret / zero-path-leak hygiene gate | `20 / 20` | **PASS** |
 | **Total Automated Score** | **17 weighted checks** | **`100 / 100`** | **PASS** |
 
-### Explicit Host-Gated Runtime Prerequisites (`BLOCKED` Until Human Runs Once)
+### Live Runtime Verification Evidence (`VERIFIED`)
 
-These two host actions intentionally remain outside automated execution for privilege and credential safety:
-
-1. **Docker Socket Group Membership:** Run `sudo usermod -aG docker "$USER" && sudo systemctl enable --now docker.service` (then re-login or `newgrp docker`) before executing live commands inside the Docker backend.
-2. **Hermes LLM Provider Login:** Run `coder setup` to connect a zero-billing or OAuth inference provider for `coder` orchestration turns.
+- **Hardened Docker Sandbox Execution (`PASS`):** Executed live via Hermes `terminal_tool` inside `nousresearch/hermes-sandbox:desktop` (`exit_code: 0`, `Node v26.14.0`, `Python 3.13.18`, `/dev/shm = 1.0G`, cgroup `memory.max = 3758096384` bytes = `3584 MB`, `pids.max = 256`, and all `3` custom skills mounted read-only under `/root/.hermes/skills/`).
+- **Live Second Brain MCP (`PASS`):** Verified via `hermes -p coder mcp test second-brain` (`Connected`, `9/9` tools discovered over stdio).
+- **Omarchy Host Note:** After enabling sudoless Docker via `omarchy-setup-security-sudoless-docker`, reboot once so existing desktop GUI sessions inherit the `docker` group; pre-pull `nousresearch/hermes-sandbox:desktop` once so cold pulls do not hit Hermes's `60s` cgroup probe timeout.
+- **Zero-Billing Coordinator Provider Note:** `openai-codex` (`gpt-6-luna`) is configured; add a free backup provider (`Google AI Studio` free API key or `qwen-oauth`) via `hermes -p coder fallback` so rate-limit windows (`HTTP 429`) never stall Kanban dispatch.
 
 ---
 
@@ -148,8 +148,10 @@ cd ~/Projects/github/npcmaul/hermes-coder
 ./scripts/verify-hygiene.sh
 
 # 3. One-time host prerequisites (if not completed yet)
-sudo usermod -aG docker "$USER" && sudo systemctl enable --now docker.service
-coder setup
+omarchy-setup-security-sudoless-docker   # Omarchy native sudoless Docker setup (reboot 1x to apply to desktop)
+docker pull nousresearch/hermes-sandbox:desktop   # Pre-pull once to avoid 60s probe / 120s run timeouts
+hermes -p coder model                    # Recommended zero-billing: openai-codex -> gpt-6-luna (base 272K)
+hermes -p coder fallback                 # Recommended backup: Google AI Studio (free key) or qwen-oauth
 
 # 4. Launch Hermes Desktop (fast launch without rebuilding Electron) or lightweight dashboard
 hermes desktop --skip-build

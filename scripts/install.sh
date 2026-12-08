@@ -29,25 +29,28 @@ if [[ -w "$HOME/.local/bin" ]] && [[ ! -x "$HOME/.local/bin/$PROFILE_NAME" ]]; t
   hermes profile alias "$PROFILE_NAME" >/dev/null || true
 fi
 
-echo "==> 2. Symlinking SOUL.md, custom skills, and GUIDEBOOK.md"
+echo "==> 2. Syncing SOUL.md, custom skills (copied for Docker mount safety), and GUIDEBOOK.md"
 ln -sfn "$REPO_ROOT/profile/SOUL.md" "$PROFILE_DIR/SOUL.md"
 
 mkdir -p "$PROFILE_DIR/skills/autonomous-ai-agents"
 mkdir -p "$PROFILE_DIR/skills/software-development"
 mkdir -p "$PROFILE_DIR/skills/note-taking"
 
-link_dir() {
+sync_skill_dir() {
   local src="$1"
   local dst="$2"
-  if [[ -d "$dst" && ! -L "$dst" ]]; then
+  if [[ -L "$dst" ]]; then
+    rm -f "$dst"
+  elif [[ -d "$dst" ]]; then
     rm -rf "$dst"
   fi
-  ln -sfn "$src" "$dst"
+  mkdir -p "$dst"
+  cp -a "$src/." "$dst/"
 }
 
-link_dir "$REPO_ROOT/skills/agy-coder-delegation" "$PROFILE_DIR/skills/autonomous-ai-agents/agy-coder-delegation"
-link_dir "$REPO_ROOT/skills/local-e2e-verification" "$PROFILE_DIR/skills/software-development/local-e2e-verification"
-link_dir "$REPO_ROOT/skills/second-brain-wiki" "$PROFILE_DIR/skills/note-taking/second-brain-wiki"
+sync_skill_dir "$REPO_ROOT/skills/agy-coder-delegation" "$PROFILE_DIR/skills/autonomous-ai-agents/agy-coder-delegation"
+sync_skill_dir "$REPO_ROOT/skills/local-e2e-verification" "$PROFILE_DIR/skills/software-development/local-e2e-verification"
+sync_skill_dir "$REPO_ROOT/skills/second-brain-wiki" "$PROFILE_DIR/skills/note-taking/second-brain-wiki"
 
 if [[ -f "$REPO_ROOT/docs/GUIDEBOOK.md" ]]; then
   ln -sfn "$REPO_ROOT/docs/GUIDEBOOK.md" "$HERMES_HOME/GUIDEBOOK.md"

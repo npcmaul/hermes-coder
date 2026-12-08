@@ -2,6 +2,17 @@
 
 All notable changes to `hermes-coder` are documented in this file.
 
+## [1.0.1] - 2026-12-08
+
+### Fixed
+- Changed `scripts/install.sh` to copy custom skill directories (`cp -a`) instead of symlinking them after live Docker sandbox testing proved Hermes's `hermes-skills-safe` bundler intentionally skips symlinked skill directories when mounting `/root/.hermes/skills:ro`.
+- Updated `scripts/smoke-test-benchmark.sh` to assert all three custom skills are non-symlink directories inside `~/.hermes/profiles/coder/skills/`.
+
+### Documentation
+- Documented Omarchy Linux's native `omarchy-setup-security-sudoless-docker` command (`Setup > Security > Sudoless Docker`), reboot requirement, and `omarchy-launch-docker-tui`.
+- Added mandatory `docker pull nousresearch/hermes-sandbox:desktop` pre-pull step after live testing showed cold image pulls time out Hermes's `60s` cgroup probe and `120s` `docker run` timeout.
+- Documented verified zero-billing provider findings (`openai-codex` `gpt-6-luna` base `272K` + free fallback via Google AI Studio / `qwen-oauth`; `solstice` currently `403 access_denied` in Google Testing mode).
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

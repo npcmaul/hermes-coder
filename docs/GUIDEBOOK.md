@@ -70,9 +70,9 @@ flowchart TD
 |---|---|---|
 | `profile/SOUL.md` | `~/.hermes/profiles/coder/SOUL.md` | Symlink via `scripts/install.sh` |
 | `profile/config.template.yaml` | `~/.hermes/profiles/coder/config.yaml` | Merge YAML (melestarikan blok `model:` user) |
-| `skills/agy-coder-delegation/` | `~/.hermes/profiles/coder/skills/autonomous-ai-agents/agy-coder-delegation` | Symlink via `scripts/install.sh` |
-| `skills/local-e2e-verification/` | `~/.hermes/profiles/coder/skills/software-development/local-e2e-verification` | Symlink via `scripts/install.sh` |
-| `skills/second-brain-wiki/` | `~/.hermes/profiles/coder/skills/note-taking/second-brain-wiki` | Symlink via `scripts/install.sh` |
+| `skills/agy-coder-delegation/` | `~/.hermes/profiles/coder/skills/autonomous-ai-agents/agy-coder-delegation` | Copy (`cp -a`) via `scripts/install.sh` (wajib non-symlink agar tidak di-skip oleh Docker safe-skills mount) |
+| `skills/local-e2e-verification/` | `~/.hermes/profiles/coder/skills/software-development/local-e2e-verification` | Copy (`cp -a`) via `scripts/install.sh` (wajib non-symlink agar terlihat di `/root/.hermes/skills:ro`) |
+| `skills/second-brain-wiki/` | `~/.hermes/profiles/coder/skills/note-taking/second-brain-wiki` | Copy (`cp -a`) via `scripts/install.sh` (wajib non-symlink agar terlihat di `/root/.hermes/skills:ro`) |
 | `docs/GUIDEBOOK.md` | `~/.hermes/GUIDEBOOK.md` | Symlink via `scripts/install.sh` |
 | `templates/pr-verification.yml` | Disalin ke `<target-repo>/.github/workflows/pr-verification.yml` | Manual/per-proyek |
 
@@ -85,38 +85,43 @@ flowchart TD
 Dua hal di host membutuhkan `sudo` atau login interaktif sehingga tidak bisa dieksekusi otomatis dari sandbox agent.
 Jalankan sekali di terminal host sebelum sesi Docker coding pertama:
 
-### Langkah A: Aktifkan Docker Daemon & Grup `docker`
+### Langkah A: Aktifkan Sudoless Docker (Cara Resmi Omarchy) & Pre-Pull Sandbox Image
+
+Omarchy Linux menyediakan perintah resmi bawaan untuk mengaktifkan sudoless Docker (`Setup > Security > Sudoless Docker`):
 
 ```bash
-sudo usermod -aG docker "$USER"
-sudo systemctl enable --now docker.service
+omarchy-setup-security-sudoless-docker
 ```
 
-Logout dan login ulang sesi desktop (atau jalankan `newgrp docker`), lalu verifikasi:
+> Catatan Omarchy: menambahkan user ke grup `docker` setara akses root pada Docker daemon, dan **reboot 1x** diperlukan agar sesi desktop/GUI yang sudah berjalan mewarisi grup `docker` secara konsisten (untuk manajemen kontainer visual di terminal, Omarchy juga menyediakan `omarchy-launch-docker-tui`).
+> Jika ingin menonaktifkan kembali nanti, jalankan `omarchy-remove-security-sudoless-docker`.
+
+Setelah Docker aktif tanpa `sudo`, **wajib pre-pull image sandbox Hermes sekali** agar cgroup probe (`60s` timeout) dan `docker run` (`120s` timeout) tidak gagal saat sesi pertama:
 
 ```bash
-docker ps
 docker info --format '{{.ServerVersion}}'
+docker pull nousresearch/hermes-sandbox:desktop
 ```
 
 ### Langkah B: Hubungkan Provider/Model untuk Profil `coder`
 
-Default profil baru belum memiliki provider yang login (`Providers: none connected`).
-Jalankan wizard setup sekali untuk memilih provider/model zero-billing atau OAuth login milikmu:
-
-```bash
-coder setup
-```
-
-Kamu dapat mengubah model utama atau fallback provider kapan saja:
+Atur model koordinator langsung tanpa wizard penuh (agar config Docker + `second-brain` MCP tidak tertimpa):
 
 ```bash
 hermes -p coder model
-hermes -p coder fallback
 ```
 
-> Catatan RTX 2050 (`4 GB` VRAM): model lokal 3B-4B terlalu lemah untuk koordinator coding dan Kanban decomposition.
-> Gunakan provider cloud free-tier atau login OAuth yang sudah aktif untuk koordinator `coder`, lalu delegasikan coding berat ke `agy`.
+Rekomendasi zero-billing yang sudah diverifikasi di Hermes `v0.23.6`:
+- **Utama (`openai-codex`, ChatGPT/Codex Free OAuth):** pilih **`gpt-6-luna`** *(versi base `272K`, **bukan** `-900k`; bobot 20x lebih hemat kuota daripada `gpt-6-sol`)*.
+- **Fallback (wajib agar tidak macet saat Codex Free kena HTTP `429`):** tambahkan **`Google AI Studio` (`gemini`, free API key dari `aistudio.google.com/apikey`)** atau **`qwen-oauth`** lewat:
+  ```bash
+  hermes -p coder fallback
+  ```
+- **Catatan status provider lain (`VERIFIED`):**
+  - `agy` tidak tersedia sebagai model provider inti Hermes (hanya sebagai coding CLI delegasi lewat `agy-coder-delegation`).
+  - `solstice` (Google OAuth bawaan Hermes) saat ini `BLOCKED` (`Error 403: access_denied` - app masih mode Testing Google).
+  - Jangan gunakan plugin komunitas tidak resmi seperti `hermes-antigravity-auth` karena berisiko melanggar kebijakan layanan / suspend akun.
+  - RTX 2050 (`4 GB` VRAM) tidak cukup kuat untuk koordinator lokal berbasis model 3B-4B.
 
 ### Langkah C: Verifikasi GitHub CLI & Benchmark Penuh
 
@@ -324,7 +329,10 @@ Pengganti TestSprite 4.0 tanpa batas kredit `150/bulan`, dikelola oleh `skills/l
 
 | Gejala | Akar Masalah | Solusi Deterministik |
 |---|---|---|
-| `permission denied ... /var/run/docker.sock` | User belum masuk grup `docker` | Jalankan `sudo usermod -aG docker "$USER" && sudo systemctl enable --now docker.service`, lalu logout/login atau `newgrp docker`. |
+| `Cgroup limit probe failed` / `docker run ... timed out after 120 seconds` | Image `nousresearch/hermes-sandbox:desktop` belum di-pull lokal sehingga timeout saat download | Jalankan `docker pull nousresearch/hermes-sandbox:desktop` sekali sebelum memakai `coder`. |
+| Skill custom tidak muncul di dalam container Docker (`skipping symlink in skills dir`) | Bundler `hermes-skills-safe` menolak symlink skill | Jalankan ulang `./scripts/install.sh` (versi terbaru menyalin 3 skill dengan `cp -a`, bukan symlink). |
+| `HTTP 429: The usage limit has been reached` pada `openai-codex` | Kuota sementara Codex Free tercapai | Tunggu waktu reset atau pasang fallback gratis (`Google AI Studio` / `qwen-oauth`) via `hermes -p coder fallback`. |
+| `permission denied ... /var/run/docker.sock` | User belum masuk grup `docker` atau sesi belum reboot | Jalankan `omarchy-setup-security-sudoless-docker`, lalu reboot 1x agar sesi desktop mewarisi grup `docker`. |
 | `Providers: none connected` | Profil `coder` belum login provider LLM | Jalankan `coder setup` atau `hermes -p coder model`. |
 | `hermes desktop` lambat dibuka | Tanpa `--skip-build`, Electron di-build ulang setiap launch | Selalu pakai `hermes desktop --skip-build` (`--force-build` hanya sesudah `hermes update`). |
 | `second-brain` MCP gagal konek | Venv `second-brain-engine` pindah atau belum dibuat | Cek `~/Projects/github/npcmaul/second-brain-engine/.venv/bin/mcp-memory`, jalankan `./scripts/install.sh`, lalu uji `hermes -p coder mcp test second-brain`. |
